@@ -4,6 +4,12 @@ Whale Watcher is a read-only large-wallet activity lens. Browse a set of watched
 
 Whale Watcher is part of the [WalletWall](https://walletwall.org) analytics suite.
 
+## Official WalletWall links
+
+- Home: https://walletwall.org/
+- Docs: https://docs.walletwall.org/
+- Whale Watcher: https://whales.walletwall.org/
+
 > **No wallet connection required.** Whale Watcher never asks for private keys, seed phrases, or transaction signatures. All data is read-only from static fixture data unless wired by the user to their own read-only source.
 
 ## Disclaimers
