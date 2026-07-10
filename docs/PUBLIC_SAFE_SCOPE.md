@@ -4,10 +4,11 @@ This document defines what is included and explicitly excluded from `walletwall-
 
 ## Included
 
-- **Whale Watcher** — read-only large-wallet activity lens (static fixture data only)
+- **Whale Watcher** — read-only, single-wallet investigation lens: search a wallet address or ENS name and inspect that one wallet's evidence (static fixture data only)
 - Public-safe UI components and brand styling
-- Synthetic, clearly labeled demo fixture data
-- Lightweight tests verifying render, fixture display, and absence of forbidden strings
+- Synthetic, clearly labeled demo fixture data keyed by address/ENS name, plus a small set of "try a demo wallet" examples
+- An honest "no fixture data" state for any address/ENS name outside the fixture set
+- Lightweight tests verifying render, search/validation behavior, fixture-backed evidence, the honest not-found state, and absence of forbidden strings
 
 ## Explicitly Excluded — Do Not Add
 
@@ -36,4 +37,4 @@ If you identify an implementation opportunity that falls outside the above scope
 - Live read-only wallet-activity connectors (requires separate approval and scoping)
 - User-owned data source wiring via a server-side proxy that holds credentials outside this repo
 - Authentication or access control for private deployments
-- Additional filtering or sorting capabilities for the watched-wallet list
+- Additional example wallets or richer per-wallet evidence fields for the search demo

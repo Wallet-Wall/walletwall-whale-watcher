@@ -1,16 +1,29 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import fixture from './data/whale-watcher.fixture.json';
 import Disclaimer from './components/Disclaimer.jsx';
 import './WhaleWatcher.css';
 
-function getEntityColor(type) {
-  switch (type) {
-    case 'exchange':    return '#5B7EA6';
-    case 'protocol':    return '#7A6B9E';
-    case 'whale':       return '#BF4E32';
-    case 'institution': return '#2F8F67';
-    default:            return '#C9A47A';
-  }
+// Basic, public-safe format checks — not real address validation, not ENS
+// resolution. Good enough to catch obviously malformed input and to decide
+// whether the string even looks like something this demo could look up.
+const ADDRESS_RE = /^0x[0-9a-f]{40}$/i;
+const ENS_RE = /^[a-z0-9][a-z0-9-]*(\.[a-z0-9-]+)*\.eth$/i;
+
+function looksLikeAddress(value) {
+  return ADDRESS_RE.test(value);
+}
+
+function looksLikeEns(value) {
+  return ENS_RE.test(value);
+}
+
+function isValidQueryFormat(value) {
+  return looksLikeAddress(value) || looksLikeEns(value);
+}
+
+function normalizeKey(value) {
+  const trimmed = value.trim();
+  return looksLikeAddress(trimmed) ? trimmed.toLowerCase() : trimmed;
 }
 
 const QUANTUM_LABEL = { ok: 'On Track', watch: 'Watch', review: 'Review' };
@@ -24,14 +37,12 @@ function fmtUSD(v) {
   return `$${v}`;
 }
 
-function KpiCard({ label, value, sub }) {
-  return (
-    <div className="ww-kpi">
-      <div className="ww-kpi__label">{label}</div>
-      <div className="ww-kpi__value">{value}</div>
-      {sub && <div className="ww-kpi__sub">{sub}</div>}
-    </div>
-  );
+function fmtDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  } catch {
+    return iso;
+  }
 }
 
 function CadenceChart({ weeks }) {
@@ -51,20 +62,154 @@ function CadenceChart({ weeks }) {
   );
 }
 
+function WhatYouGetPanel() {
+  const layers = [
+    'Balance (demo)',
+    '7-day activity count',
+    '7-day moved volume',
+    'Largest single transfer',
+    'Counterparty count',
+    'Accumulation / distribution trend',
+    '12-week activity cadence',
+  ];
+  return (
+    <div className="ww-preview" data-testid="ww-preview">
+      <div className="ww-label" style={{ marginBottom: 10 }}>What a search shows</div>
+      <p className="ww-preview__lede">
+        Enter a wallet address or ENS name above to assemble a read-only evidence view for that one wallet:
+      </p>
+      <ul className="ww-preview__list">
+        {layers.map((l) => (
+          <li key={l}>{l}</li>
+        ))}
+      </ul>
+      <p className="ww-preview__note">
+        This public demo only has fixture evidence for the example wallets above — everything else honestly
+        reports no data, the same way a real lookup would report &quot;not found&quot; for an address it has
+        never indexed.
+      </p>
+    </div>
+  );
+}
+
+function NotFoundPanel({ query, examples, onTryExample }) {
+  return (
+    <div className="ww-not-found" data-testid="ww-not-found">
+      <div className="ww-label" style={{ marginBottom: 8, color: 'var(--ww-ink-subtle)' }}>No fixture evidence</div>
+      <p className="ww-not-found__msg">
+        <code className="ww-not-found__query">{query}</code> is a validly formatted wallet reference, but this
+        demo has no fixture data for it. Only the example wallets below are wired up in this public demo — a real
+        Whale Watcher session would query live wallet history instead of a static fixture set.
+      </p>
+      <div className="ww-examples" style={{ marginTop: 12 }}>
+        {examples.map((ex) => (
+          <button
+            key={ex.address}
+            type="button"
+            className="ww-example-chip"
+            onClick={() => onTryExample(ex.address)}
+          >
+            {ex.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function EvidencePanel({ wallet }) {
+  return (
+    <div className="ww-evidence" data-testid="wallet-evidence">
+      <div className="ww-evidence__head">
+        <div>
+          <div className="ww-label" style={{ marginBottom: 6 }}>Evidence for</div>
+          <div className="ww-evidence__title">{wallet.label}</div>
+          <div className="ww-evidence__addr">{wallet.address}</div>
+        </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+          <span className={`ww-badge ${QUANTUM_CLASS[wallet.quantum_flag]}`}>
+            {QUANTUM_LABEL[wallet.quantum_flag]} (demo flag)
+          </span>
+          <span className="ww-badge" style={{ background: 'var(--ww-mortar)', color: 'var(--ww-ink-muted)' }}>
+            As of {fmtDate(wallet.as_of)}
+          </span>
+        </div>
+      </div>
+
+      <div className="ww-evidence__body">
+        <div className="ww-evidence__rows">
+          {[
+            ['Balance (demo)', fmtUSD(wallet.balance_usd)],
+            ['Activity (7d)', `${wallet.activity_7d} tx`],
+            ['Volume (7d)', fmtUSD(wallet.volume_7d_usd)],
+            ['Largest Transfer', fmtUSD(wallet.largest_transfer_usd)],
+            ['Counterparties', wallet.counterparties.toLocaleString()],
+            ['Trend', TREND_LABEL[wallet.trend]],
+          ].map(([k, v]) => (
+            <div key={k} className="ww-evidence__row">
+              <span className="ww-evidence__key">{k}</span>
+              <span className="ww-evidence__val">{v}</span>
+            </div>
+          ))}
+        </div>
+
+        <div>
+          <div className="ww-label" style={{ marginBottom: 6 }}>12-Week Cadence</div>
+          <CadenceChart weeks={wallet.cadence_12w} />
+        </div>
+      </div>
+
+      <p className="ww-evidence__handoff">
+        In the full WalletWall product, a Whale Watcher session can carry this wallet into{' '}
+        <strong>Coinstellation</strong> (map who it transacts with) or <strong>Holder Wall</strong> (see how it
+        fits into holder distribution). This demo is conceptual only — it does not implement that navigation.
+      </p>
+    </div>
+  );
+}
+
 export default function WhaleWatcher() {
-  const [selectedRank, setSelectedRank] = useState(null);
-  const [typeFilter, setTypeFilter] = useState('all');
+  const [inputValue, setInputValue] = useState('');
+  const [query, setQuery] = useState(null);
+  const [error, setError] = useState(null);
 
-  const { kpis, network } = fixture;
-  const TYPES = ['all', 'whale', 'exchange', 'institution', 'protocol'];
+  const { network, examples, wallets } = fixture;
 
-  const filtered = typeFilter === 'all'
-    ? fixture.wallets
-    : fixture.wallets.filter((w) => w.type === typeFilter);
+  const wallet = useMemo(() => {
+    if (!query) return null;
+    return wallets[normalizeKey(query)] || null;
+  }, [query, wallets]);
 
-  const selected = selectedRank
-    ? fixture.wallets.find((w) => w.rank === selectedRank)
-    : null;
+  function submitQuery(raw) {
+    const trimmed = raw.trim();
+    if (!trimmed) {
+      setError('Enter a wallet address or ENS name.');
+      return;
+    }
+    if (!isValidQueryFormat(trimmed)) {
+      setError('Enter a valid 0x address (0x + 40 hex characters) or an ENS-style name ending in .eth.');
+      return;
+    }
+    setError(null);
+    setQuery(trimmed);
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    submitQuery(inputValue);
+  }
+
+  function handleTryExample(address) {
+    setInputValue(address);
+    setError(null);
+    setQuery(address);
+  }
+
+  function handleClear() {
+    setQuery(null);
+    setInputValue('');
+    setError(null);
+  }
 
   return (
     <div className="ww-root" data-testid="whale-watcher">
@@ -72,114 +217,60 @@ export default function WhaleWatcher() {
         <div>
           <div className="ww-label" style={{ marginBottom: 4 }}>Whale Watcher</div>
           <h1 className="ww-heading">
-            Large-Wallet Activity
+            Single-Wallet Investigation
             <span className="ww-chain-badge">{network}</span>
           </h1>
           <p className="ww-subheading">
-            Read-only movement, cadence, and exposure lens — demo fixture data only.
+            Search a wallet address or ENS name to inspect one wallet&apos;s balance, activity, and cadence —
+            demo fixture data only, no live lookups.
           </p>
         </div>
       </div>
 
       <Disclaimer />
 
-      <div className="ww-kpis">
-        <KpiCard label="Tracked Wallets" value={kpis.tracked_wallets.toLocaleString()} />
-        <KpiCard label="Active (7d)" value={kpis.active_7d} sub="moved in last 7d" />
-        <KpiCard label="Volume (7d)" value={fmtUSD(kpis.total_moved_usd_7d)} sub="demo" />
-        <KpiCard label="Largest Spike" value={fmtUSD(kpis.largest_spike_usd)} sub="single transfer" />
-        <KpiCard label="Median Readiness" value={kpis.median_quantum_readiness} sub="quantum exposure" />
-      </div>
+      <form className="ww-search" onSubmit={handleSubmit}>
+        <input
+          type="text"
+          className="ww-search__input"
+          placeholder="0x address or name.eth"
+          aria-label="Wallet address or ENS name"
+          spellCheck={false}
+          autoComplete="off"
+          value={inputValue}
+          onChange={(e) => { setInputValue(e.target.value); setError(null); }}
+        />
+        <button type="submit" className="ww-search__btn">Inspect</button>
+      </form>
+      {error && <p className="ww-search__error" role="alert">{error}</p>}
 
-      <div className="ww-filters">
-        {TYPES.map((t) => (
+      <div className="ww-examples" style={{ marginBottom: 20 }}>
+        <span className="ww-examples__label">Try a demo wallet:</span>
+        {examples.map((ex) => (
           <button
-            key={t}
-            className={`ww-filter-btn${typeFilter === t ? ' ww-filter-btn--active' : ''}`}
-            onClick={() => { setTypeFilter(t); setSelectedRank(null); }}
-            style={typeFilter === t && t !== 'all'
-              ? { borderColor: getEntityColor(t), color: getEntityColor(t) }
-              : undefined}
+            key={ex.address}
+            type="button"
+            className="ww-example-chip"
+            onClick={() => handleTryExample(ex.address)}
           >
-            {t === 'all' ? 'All wallets' : t.charAt(0).toUpperCase() + t.slice(1) + 's'}
+            {ex.label}
           </button>
         ))}
       </div>
 
       <div className="ww-body">
-        <div className="ww-leaderboard">
-          <div className="ww-label" style={{ marginBottom: 10 }}>Watched Wallets</div>
-          {filtered.map((w) => (
-            <button
-              key={w.rank}
-              className={`ww-lb-row${selectedRank === w.rank ? ' ww-lb-row--selected' : ''}`}
-              onClick={() => setSelectedRank(selectedRank === w.rank ? null : w.rank)}
-              aria-pressed={selectedRank === w.rank}
-              aria-label={`${w.label}, balance ${fmtUSD(w.balance_usd)}, ${w.activity_7d} transactions in 7 days`}
-            >
-              <span className="ww-lb-rank">#{w.rank}</span>
-              <span
-                className="ww-lb-dot"
-                style={{ background: getEntityColor(w.type) }}
-                aria-hidden="true"
-              />
-              <span className="ww-lb-label">{w.label}</span>
-              <span className="ww-lb-type">{w.type}</span>
-              <span className="ww-lb-balance">{fmtUSD(w.balance_usd)}</span>
-              <span className="ww-lb-activity">{w.activity_7d} tx</span>
-              <span className={`ww-badge ${QUANTUM_CLASS[w.quantum_status]} ww-lb-q`}>
-                {QUANTUM_LABEL[w.quantum_status]}
-              </span>
-            </button>
-          ))}
-        </div>
-
-        {selected && (
-          <div className="ww-detail" data-testid="wallet-detail">
-            <div className="ww-label" style={{ marginBottom: 10 }}>Wallet Detail</div>
-            <div className="ww-detail__title">{selected.label}</div>
-            <div style={{ display: 'flex', gap: 6, marginBottom: 16, flexWrap: 'wrap' }}>
-              <span
-                className="ww-badge"
-                style={{
-                  background: getEntityColor(selected.type) + '22',
-                  color: getEntityColor(selected.type),
-                  border: `1px solid ${getEntityColor(selected.type)}44`,
-                }}
-              >
-                {selected.type}
-              </span>
-              <span className={`ww-badge ${QUANTUM_CLASS[selected.quantum_status]}`}>
-                {QUANTUM_LABEL[selected.quantum_status]}
-              </span>
-            </div>
-
-            <div className="ww-label" style={{ marginBottom: 6 }}>12-Week Cadence</div>
-            <CadenceChart weeks={selected.cadence_12w} />
-
-            <div style={{ marginTop: 16 }}>
-              {[
-                ['Rank',               `#${selected.rank}`],
-                ['Balance (demo)',     fmtUSD(selected.balance_usd)],
-                ['Activity (7d)',      `${selected.activity_7d} tx`],
-                ['Largest Transfer',   fmtUSD(selected.largest_transfer_usd)],
-                ['Counterparties',     selected.counterparties.toLocaleString()],
-                ['Trend',              TREND_LABEL[selected.trend]],
-                ['Address (demo)',     selected.address_demo],
-              ].map(([k, v]) => (
-                <div key={k} className="ww-detail__row">
-                  <span className="ww-detail__key">{k}</span>
-                  <span className="ww-detail__val">{v}</span>
-                </div>
-              ))}
-            </div>
-
-            <button className="ww-detail__close" onClick={() => setSelectedRank(null)}>
-              Clear
-            </button>
-          </div>
+        {!query && <WhatYouGetPanel />}
+        {query && !wallet && (
+          <NotFoundPanel query={query} examples={examples} onTryExample={handleTryExample} />
         )}
+        {query && wallet && <EvidencePanel wallet={wallet} />}
       </div>
+
+      {query && (
+        <button className="ww-clear-btn" onClick={handleClear}>
+          Clear search
+        </button>
+      )}
     </div>
   );
 }
