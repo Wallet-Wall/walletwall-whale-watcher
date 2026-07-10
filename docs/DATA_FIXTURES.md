@@ -1,63 +1,45 @@
 # Data Fixtures
 
-Whale Watcher ships with synthetic, clearly labeled demo data located in `src/data/whale-watcher.fixture.json`. All demo addresses are clearly fake and must not be used for identity or attribution purposes.
+Whale Watcher ships with synthetic, clearly labeled demo data located in `src/data/whale-watcher.fixture.json`. It is a **single-wallet lookup fixture**, keyed by address/ENS name — not a ranked list. All demo addresses are built from hex-safe filler words (`dead`, `beef`, `face`, `cafe`, `feed`) and must not be used for identity or attribution purposes. Only the addresses/ENS keys present in this file resolve to evidence; the app must never fabricate evidence for an address that isn't in the fixture.
 
 ## Fixture File
 
 | File | Purpose |
 |---|---|
-| `whale-watcher.fixture.json` | Network KPIs and ranked watched-wallet rows with type, balance, activity, cadence, and quantum status |
+| `whale-watcher.fixture.json` | A small set of example wallets plus a lookup table of per-wallet evidence (balance, activity, transfers, counterparties, trend, cadence, quantum flag) keyed by address/ENS name |
 
 ## Fixture Schema
 
 ```jsonc
 {
-  "_note": "DEMO DATA ONLY — synthetic whale wallet activity fixture. All addresses are clearly fake demo labels.",
+  "_note": "DEMO DATA ONLY — synthetic single-wallet evidence fixture.",
   "as_of": "<ISO timestamp>",
   "network": "Ethereum (demo)",
-  "kpis": {
-    "tracked_wallets": 8,
-    "active_7d": 5,
-    "total_moved_usd_7d": 184000000,
-    "largest_spike_usd": 42000000,
-    "median_quantum_readiness": "Review"
-  },
-  "wallets": [
-    {
-      "rank": 1,
-      "label": "Demo Whale 001",
-      "type": "whale" | "exchange" | "institution" | "protocol",
-      "address_demo": "0xDEMOWH01...AAAA",
-      "balance_usd": 1240000000,
-      "activity_7d": 38,
-      "largest_transfer_usd": 42000000,
-      "counterparties": 17,
-      "cadence_12w": [4, 6, 3, 8, 12, 9, 5, 7, 14, 11, 6, 38],
-      "quantum_status": "ok" | "watch" | "review",
-      "trend": "accumulating" | "distributing" | "dormant"
+  "examples": [
+    { "address": "0xDEAD0000000000000000000000000000000BEEF1", "label": "Stablecoin exchange wallet (demo)" }
+  ],
+  "wallets": {
+    "<lowercased 0x address or exact ENS-style key>": {
+      "address": "0xDEAD0000000000000000000000000000000BEEF1",
+      "label": "Stablecoin exchange wallet (demo)",
+      "balance_usd": 7850000,
+      "activity_7d": 96,
+      "volume_7d_usd": 3520000,
+      "largest_transfer_usd": 2100000,
+      "counterparties": 41,
+      "trend": "accumulating" | "distributing" | "dormant",
+      "cadence_12w": [5, 8, 6, 9, 12, 14, 10, 11, 9, 13, 15, 16],
+      "quantum_flag": "ok" | "watch" | "review",
+      "as_of": "<ISO timestamp>"
     }
-  ]
+  }
 }
 ```
 
-### Entity Types
-
-| Type | Color |
-|---|---|
-| `whale` | Terracotta (`#BF4E32`) |
-| `exchange` | Steel blue (`#5B7EA6`) |
-| `institution` | Dark green (`#2F8F67`) |
-| `protocol` | Muted purple (`#7A6B9E`) |
-
-### Quantum Status
-
-| Status | Meaning | Badge |
-|---|---|---|
-| `ok` | On track | Safe (green) |
-| `watch` | Worth monitoring | Warn (tan) |
-| `review` | Elevated exposure | Risk (terracotta) |
-
-`cadence_12w` is an array of 12 weekly transaction counts (oldest → newest), rendered as the detail-panel cadence chart.
+- `examples` drives the "Try a demo wallet" chips shown before and after a search — a small, honestly-labeled set of illustrative wallets, not a monitored/ranked list.
+- `wallets` is a lookup table. The app normalizes a submitted `0x` address to lowercase before looking it up; ENS-style keys are matched as typed. Any query that doesn't resolve to a key here renders the "no fixture data" state.
+- `quantum_flag` is an illustrative, static demo label only — not a computed score. There is no scoring engine, signal heuristic, or Dune query behind it in this repository.
+- `cadence_12w` is an array of 12 weekly transaction counts (oldest → newest), rendered as the evidence-panel cadence chart.
 
 ## Replacing the Fixture With Your Own Data
 
@@ -66,8 +48,9 @@ To wire Whale Watcher to your own data source:
 1. Replace the contents of `src/data/whale-watcher.fixture.json` with your data, matching the schema above.
 2. Ensure your data source is **read-only** — no write access, no private keys, no paid Dune execution in this repo.
 3. If connecting to Dune Analytics or a comparable provider, build a separate server-side proxy that holds credentials outside this repository. Never commit API keys, Dune query IDs, or scoring logic here.
-4. Use clearly labeled demo addresses or sanitized public addresses only. Do not include real sensitive wallet labels or identity annotations.
-5. Update `_note` and `as_of` to reflect the source and freshness.
+4. Preserve the honest "no data for this query" behavior for any address/ENS name not present in your data source — never fall back to fabricated or extrapolated values.
+5. Use clearly labeled demo addresses or sanitized public addresses only. Do not include real sensitive wallet labels or identity annotations.
+6. Update `_note` and `as_of` to reflect the source and freshness.
 
 ## Live Connectors
 
