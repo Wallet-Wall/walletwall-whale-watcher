@@ -1,16 +1,19 @@
 # Whale Watcher
 
+> [!IMPORTANT]
+> **Retired standalone demo · no longer maintained.** WalletWall retired Whale Watcher's standalone entry page: `/whale-watcher` and `whales.walletwall.org` now redirect to Quantum Intelligence. This repository is kept as a historical, fixture-only demo of that retired standalone surface. For current status, see [What you can use today](https://docs.walletwall.org/concepts/product-status).
+
 Whale Watcher is a read-only, single-wallet investigation lens. Enter a wallet address or ENS name and inspect that one wallet's balance, 7-day activity, largest transfer, counterparties, accumulation/distribution trend, and a 12-week activity cadence — all from a single focused surface.
 
 This is a public-safe **conceptual demonstration**, part of the WalletWall org's public research/demonstration surface. It is not the complete WalletWall production application, and it does not contain WalletWall's live provider pipeline. It runs entirely on a small, documented set of fixture wallets (see `docs/DATA_FIXTURES.md`); any other address or ENS name honestly reports that this demo has no data for it, rather than fabricating a result. Public demo behavior and WalletWall's production behavior are separate unless explicitly documented.
 
-Whale Watcher is part of the [WalletWall](https://walletwall.org) analytics suite.
+Whale Watcher remains a WalletWall Intelligence product: in the hosted [WalletWall](https://walletwall.org) application, its single-wallet activity view opens from a wallet page.
 
 ## Official WalletWall links
 
 - Home: https://walletwall.org/
 - Docs: https://docs.walletwall.org/
-- Whale Watcher: https://whales.walletwall.org/
+- Whale Watcher documentation: https://docs.walletwall.org/features/whale-watcher
 
 > **No wallet connection required.** Whale Watcher never asks for private keys, seed phrases, or transaction signatures. All data is read-only from static fixture data unless wired by the user to their own read-only source.
 
@@ -21,7 +24,7 @@ Whale Watcher is part of the [WalletWall](https://walletwall.org) analytics suit
 3. If the input is well-formed but isn't one of this demo's fixture wallets, the demo shows an honest "no fixture data" state instead of inventing numbers.
 4. If the input matches a fixture wallet, the demo renders that wallet's evidence: balance, 7-day activity, 7-day volume, largest transfer, counterparty count, accumulation/distribution trend, a demo quantum-exposure flag, and a 12-week activity cadence chart, plus the fixture's "as of" snapshot date.
 
-There is no ranked list of watched wallets and no entity-type (whale/exchange/institution/protocol) taxonomy here — that leaderboard pattern belongs to WalletWall's separate Holder Wall product, not Whale Watcher.
+There is no ranked list of watched wallets and no entity-type (whale/exchange/institution/protocol) taxonomy here — that leaderboard pattern belonged to WalletWall's separate Holder Wall surface (now retired), not Whale Watcher.
 
 ## Disclaimers
 
@@ -74,11 +77,11 @@ See `docs/DATA_FIXTURES.md` for the full fixture schema and `docs/PUBLIC_SAFE_SC
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+This repository is no longer maintained and is not accepting contributions. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
-See [SECURITY.md](SECURITY.md). To report a vulnerability, open a GitHub Security Advisory or email security@walletwall.org.
+See [SECURITY.md](SECURITY.md). To raise a security concern, follow the [WalletWall organization security policy](https://github.com/Wallet-Wall/.github/blob/main/SECURITY.md).
 
 ## Data Attribution
 
