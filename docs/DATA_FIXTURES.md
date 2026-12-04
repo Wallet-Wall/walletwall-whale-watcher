@@ -47,7 +47,7 @@ To wire Whale Watcher to your own data source:
 
 1. Replace the contents of `src/data/whale-watcher.fixture.json` with your data, matching the schema above.
 2. Ensure your data source is **read-only** — no write access, no private keys, no paid Dune execution in this repo.
-3. If connecting to Dune Analytics or a comparable provider, build a separate server-side proxy that holds credentials outside this repository. Never commit API keys, Dune query IDs, or scoring logic here.
+3. If connecting to a live analytics provider, build a separate server-side proxy that holds credentials outside this repository. Never commit API keys, Dune query IDs, or scoring logic here.
 4. Preserve the honest "no data for this query" behavior for any address/ENS name not present in your data source — never fall back to fabricated or extrapolated values.
 5. Use clearly labeled demo addresses or sanitized public addresses only. Do not include real sensitive wallet labels or identity annotations.
 6. Update `_note` and `as_of` to reflect the source and freshness.

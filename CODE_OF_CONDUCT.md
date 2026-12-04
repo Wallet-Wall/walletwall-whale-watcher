@@ -33,8 +33,9 @@ discussions) and in public spaces when representing this project.
 
 ## Reporting
 
-Report violations to **security@walletwall.org**. All reports will be reviewed
-and investigated promptly and confidentially.
+Report violations privately by following the contact process in the
+[WalletWall organization security policy](https://github.com/Wallet-Wall/.github/blob/main/SECURITY.md).
+Reports will be reviewed confidentially.
 
 ## Attribution
 

@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to file a bug report. Please fill out the fields below so we can reproduce and fix the issue quickly.
+        This repository is a retired, fixture-only demo and is no longer maintained, so bug reports here may not be acted on. For the hosted WalletWall application, see https://docs.walletwall.org/.
 
   - type: input
     id: summary
@@ -56,7 +56,7 @@ body:
     attributes:
       label: Environment
       options:
-        - Production (whales.walletwall.org)
+        - Hosted WalletWall application (walletwall.org)
         - Local dev
         - Both
     validations:

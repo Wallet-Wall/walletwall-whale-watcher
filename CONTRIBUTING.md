@@ -2,6 +2,9 @@
 
 Thanks for contributing. Here is what you need to know.
 
+> [!NOTE]
+> This repository is retired and no longer maintained, so it is not accepting pull requests or feature requests. See the [README](README.md) for its status. The guidance below is kept as a historical record.
+
 ## Setup
 
 ```bash
