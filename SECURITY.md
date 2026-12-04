@@ -6,14 +6,14 @@
 
 ## Reporting a Vulnerability
 
-This repository is retired and no longer maintained. To report a security issue, follow the [WalletWall organization security policy](https://github.com/Wallet-Wall/.github/blob/main/SECURITY.md), and do not post sensitive details in a public issue.
+This repository is a supported, fixture-only demonstration under lightweight maintenance. To report a security issue, follow the [WalletWall organization security policy](https://github.com/Wallet-Wall/.github/blob/main/SECURITY.md), and do not post sensitive details in a public issue.
 
 Please include:
 - A description of the issue
 - Steps to reproduce
 - Your assessment of impact
 
-Reports are reviewed as the organization policy describes. Response times may vary, and no fix timeline is promised for this retired repository.
+Reports are reviewed as the organization policy describes, and confirmed security issues are addressed through this repository's security-focused maintenance. Response times may vary.
 
 ## Secret Handling
 
