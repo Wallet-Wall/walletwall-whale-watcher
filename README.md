@@ -1,7 +1,7 @@
 # Whale Watcher
 
-> [!IMPORTANT]
-> **Retired standalone demo · no longer maintained.** WalletWall retired Whale Watcher's standalone entry page: `/whale-watcher` and `whales.walletwall.org` now redirect to Quantum Intelligence. This repository is kept as a historical, fixture-only demo of that retired standalone surface. For current status, see [What you can use today](https://docs.walletwall.org/concepts/product-status).
+> [!NOTE]
+> **Supported public demonstration · lightweight maintenance.** This repository is a fixture-only reference implementation of Whale Watcher for developers, researchers and potential integration partners. It does not reproduce the complete production implementation. Whale Watcher remains an active WalletWall Intelligence capability; only its standalone entry page was retired (`/whale-watcher` and `whales.walletwall.org` redirect to Quantum Intelligence). For current status, see [What you can use today](https://docs.walletwall.org/concepts/product-status).
 
 Whale Watcher is a read-only, single-wallet investigation lens. Enter a wallet address or ENS name and inspect that one wallet's balance, 7-day activity, largest transfer, counterparties, accumulation/distribution trend, and a 12-week activity cadence — all from a single focused surface.
 
@@ -77,7 +77,7 @@ See `docs/DATA_FIXTURES.md` for the full fixture schema and `docs/PUBLIC_SAFE_SC
 
 ## Contributing
 
-This repository is no longer maintained and is not accepting contributions. See [CONTRIBUTING.md](CONTRIBUTING.md).
+This repository receives lightweight maintenance. See [CONTRIBUTING.md](CONTRIBUTING.md) for the contributions that fit.
 
 ## Security
 

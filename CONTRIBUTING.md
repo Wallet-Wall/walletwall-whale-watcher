@@ -3,7 +3,7 @@
 Thanks for contributing. Here is what you need to know.
 
 > [!NOTE]
-> This repository is retired and no longer maintained, so it is not accepting pull requests or feature requests. See the [README](README.md) for its status. The guidance below is kept as a historical record.
+> This repository is a supported, fixture-only demonstration under lightweight maintenance. Dependencies are updated for security fixes, not routine version upgrades. See the [README](README.md) for its status.
 
 ## Setup
 

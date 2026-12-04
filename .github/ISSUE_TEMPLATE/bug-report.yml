@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        This repository is a retired, fixture-only demo and is no longer maintained, so bug reports here may not be acted on. For the hosted WalletWall application, see https://docs.walletwall.org/.
+        This repository is a fixture-only demo under lightweight maintenance. Bug reports about the demo are welcome; for the hosted WalletWall application, see https://docs.walletwall.org/.
 
   - type: input
     id: summary
