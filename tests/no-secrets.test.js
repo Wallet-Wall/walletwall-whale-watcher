@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'fs';
 import { extname, basename } from 'path';
+import { domainToASCII } from 'node:url';
 
 const ROOT = process.cwd().replace(/[/\\]*$/, '') + '/';
 
@@ -33,15 +34,41 @@ const FORBIDDEN_PATTERNS = [
   { name: 'GitHub token', re: /\bgh[posru]_[A-Za-z0-9]{20,}/ },
   { name: 'AWS access key id', re: /\bAKIA[0-9A-Z]{16}\b/ },
   // A fixture-only surface must contain none of the live-backend markers below:
-  { name: 'Dune API host', re: /api\.dune\.com|dune\.com\/api/i },
   { name: 'Dune execution primitive', re: /executeAndPoll/ },
   { name: 'removed Dune query id (7521767)', re: /\b7521767\b/ },
   { name: 'BigQuery public dataset', re: /bigquery-public-data/ },
-  {
-    name: 'live provider host (alchemy/etherscan/infura)',
-    re: /g\.alchemy\.com|alchemyapi\.io|api\.etherscan\.io|infura\.io/i,
-  },
 ];
+
+// Scan source text for host tokens and their first path segment. Keep Unicode
+// hostname characters together so a literal provider name cannot match inside one.
+const ENDPOINT_TOKEN = /([\p{L}\p{M}\p{N}\p{Cf}_.\u3002\uFF0E\uFF61-]+)(?::[0-9]+)?(?:\/([\p{L}\p{M}\p{N}\p{Cf}._~%!$&*+,;=:@-]+))?/gu;
+const DUNE_ENDPOINT = /^(?:[a-z0-9-]+\.)*(?:api\.dune\.com\.?|dune\.com\.?\/api)$/i;
+const PROVIDER_ENDPOINT = /^(?:[a-z0-9-]+\.)*(?:g\.alchemy\.com|alchemyapi\.io|api\.etherscan\.io|infura\.io)\.?$/i;
+
+function containsEndpoint(source, endpoint) {
+  const substitutionEnds = new Set();
+  for (const match of source.matchAll(/\$\{[^{}\r\n]*\}/g)) {
+    substitutionEnds.add(match.index + match[0].length);
+  }
+
+  for (const { 1: host, 2: segment, index } of source.matchAll(ENDPOINT_TOKEN)) {
+    let hostname = domainToASCII(host);
+
+    // A dot before another substitution continues the host, so it is not a DNS root dot.
+    if (hostname.endsWith('.') && source.startsWith('${', index + host.length)) {
+      continue;
+    }
+
+    // A static suffix after a template substitution starts with the label separator.
+    if (hostname.startsWith('.') && substitutionEnds.has(index)) {
+      hostname = hostname.slice(1);
+    }
+    if (endpoint.test(hostname) || (segment && endpoint.test(`${hostname}/${segment}`))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const SKIP_DIRS = new Set(['node_modules', '.git', 'dist', 'coverage', 'build']);
 // package-lock.json is machine-generated (integrity hashes) — a false-positive
@@ -68,6 +95,60 @@ function scannableFiles(entries) {
   });
 }
 
+describe('Retired endpoint detection', () => {
+  it.each([
+    [DUNE_ENDPOINT, 'const endpoint = "https://API.DUNE.COM:443/v1";'],
+    [DUNE_ENDPOINT, 'dune.com/api/v1'],
+    [DUNE_ENDPOINT, 'dune.com:443/api?version=1'],
+    [PROVIDER_ENDPOINT, 'https://g.alchemy.com/v2'],
+    [PROVIDER_ENDPOINT, 'eth-mainnet.alchemyapi.io'],
+    [PROVIDER_ENDPOINT, 'https://api.etherscan.io/api'],
+    [PROVIDER_ENDPOINT, 'url: "https://mainnet.infura.io./v3"'],
+    [PROVIDER_ENDPOINT, 'first\r\n"url=https://mainnet.infura.io"\nlast'],
+    [DUNE_ENDPOINT, '“api.dune.com”'],
+    [DUNE_ENDPOINT, 'https://api\u3002dune\u3002com/v1'],
+    [PROVIDER_ENDPOINT, 'https://café.infura.io/v3'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.infura.io/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.g.alchemy.com/v2`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${config.network}.api.etherscan.io/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.api.dune.com/v1`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com/api/v1`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://rpc.${network}.infura.io.:443/v3`;'],
+  ])('detects %s in %j', (endpoint, source) => {
+    expect(containsEndpoint(source, endpoint)).toBe(true);
+  });
+
+  it.each([
+    [DUNE_ENDPOINT, 'https://not-api.dune.com'],
+    [DUNE_ENDPOINT, 'https://api.dune.com.example.test'],
+    [DUNE_ENDPOINT, 'https://not-dune.com/api'],
+    [DUNE_ENDPOINT, 'https://dune.com/apiary'],
+    [DUNE_ENDPOINT, 'https://dune.com/api!other'],
+    [DUNE_ENDPOINT, 'https://dune..com/api'],
+    [DUNE_ENDPOINT, 'https://dune.com/\napi'],
+    [PROVIDER_ENDPOINT, 'https://fake-api.etherscan.io'],
+    [PROVIDER_ENDPOINT, 'https://api.etherscan.io.example.test'],
+    [PROVIDER_ENDPOINT, 'https://infura.io-example.test'],
+    [PROVIDER_ENDPOINT, 'https://infura.io..example.test'],
+    [PROVIDER_ENDPOINT, 'https://mainnet.infura.\r\nio'],
+    [PROVIDER_ENDPOINT, 'https://mainnet.infura.io\u3002example.test'],
+    [PROVIDER_ENDPOINT, 'https://éinfura.io'],
+    [PROVIDER_ENDPOINT, 'https://api.ethеrscan.io'],
+    [PROVIDER_ENDPOINT, ''],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.fake-infura.io/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.infura.io.example.test/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.g.alchemy.com.${domain}/v2`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.api.etherscan.io.example.test/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com.example.test/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com/apiary`;'],
+    [PROVIDER_ENDPOINT, "const value = \"}.infura.io\";"],
+    [DUNE_ENDPOINT, "https:\\/\\/dune.com\\/api"],
+    [DUNE_ENDPOINT, "https://api\\u002edune.com/v1"],
+  ])('rejects %s in %j', (endpoint, source) => {
+    expect(containsEndpoint(source, endpoint)).toBe(false);
+  });
+});
+
 describe('No secrets committed', () => {
   const allEntries = listAll(ROOT);
   const files = scannableFiles(allEntries);
@@ -87,6 +168,16 @@ describe('No secrets committed', () => {
   for (const { name, re } of FORBIDDEN_PATTERNS) {
     it(`does not contain ${name}`, () => {
       const hits = files.filter((f) => re.test(read(f)));
+      expect(hits).toEqual([]);
+    });
+  }
+
+  for (const [name, endpoint] of [
+    ['Dune API endpoint', DUNE_ENDPOINT],
+    ['live provider host (alchemy/etherscan/infura)', PROVIDER_ENDPOINT],
+  ]) {
+    it(`does not contain ${name}`, () => {
+      const hits = files.filter((f) => containsEndpoint(read(f), endpoint));
       expect(hits).toEqual([]);
     });
   }
