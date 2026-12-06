@@ -46,8 +46,23 @@ const DUNE_ENDPOINT = /^(?:[a-z0-9-]+\.)*(?:api\.dune\.com\.?|dune\.com\.?\/api)
 const PROVIDER_ENDPOINT = /^(?:[a-z0-9-]+\.)*(?:g\.alchemy\.com|alchemyapi\.io|api\.etherscan\.io|infura\.io)\.?$/i;
 
 function containsEndpoint(source, endpoint) {
-  for (const [, host, segment] of source.matchAll(ENDPOINT_TOKEN)) {
-    const hostname = domainToASCII(host);
+  const substitutionEnds = new Set();
+  for (const match of source.matchAll(/\$\{[^{}\r\n]*\}/g)) {
+    substitutionEnds.add(match.index + match[0].length);
+  }
+
+  for (const { 1: host, 2: segment, index } of source.matchAll(ENDPOINT_TOKEN)) {
+    let hostname = domainToASCII(host);
+
+    // A dot before another substitution continues the host, so it is not a DNS root dot.
+    if (hostname.endsWith('.') && source.startsWith('${', index + host.length)) {
+      continue;
+    }
+
+    // A static suffix after a template substitution starts with the label separator.
+    if (hostname.startsWith('.') && substitutionEnds.has(index)) {
+      hostname = hostname.slice(1);
+    }
     if (endpoint.test(hostname) || (segment && endpoint.test(`${hostname}/${segment}`))) {
       return true;
     }
@@ -93,6 +108,12 @@ describe('Retired endpoint detection', () => {
     [DUNE_ENDPOINT, '“api.dune.com”'],
     [DUNE_ENDPOINT, 'https://api\u3002dune\u3002com/v1'],
     [PROVIDER_ENDPOINT, 'https://café.infura.io/v3'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.infura.io/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.g.alchemy.com/v2`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${config.network}.api.etherscan.io/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.api.dune.com/v1`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com/api/v1`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://rpc.${network}.infura.io.:443/v3`;'],
   ])('detects %s in %j', (endpoint, source) => {
     expect(containsEndpoint(source, endpoint)).toBe(true);
   });
@@ -114,6 +135,15 @@ describe('Retired endpoint detection', () => {
     [PROVIDER_ENDPOINT, 'https://éinfura.io'],
     [PROVIDER_ENDPOINT, 'https://api.ethеrscan.io'],
     [PROVIDER_ENDPOINT, ''],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.fake-infura.io/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.infura.io.example.test/v3`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.g.alchemy.com.${domain}/v2`;'],
+    [PROVIDER_ENDPOINT, 'const url = `https://${network}.api.etherscan.io.example.test/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com.example.test/api`;'],
+    [DUNE_ENDPOINT, 'const url = `https://${region}.dune.com/apiary`;'],
+    [PROVIDER_ENDPOINT, "const value = \"}.infura.io\";"],
+    [DUNE_ENDPOINT, "https:\\/\\/dune.com\\/api"],
+    [DUNE_ENDPOINT, "https://api\\u002edune.com/v1"],
   ])('rejects %s in %j', (endpoint, source) => {
     expect(containsEndpoint(source, endpoint)).toBe(false);
   });
